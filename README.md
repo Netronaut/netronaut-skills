@@ -2,11 +2,13 @@
 
 These are skills for AI agents used in our development here at [Netronaut](https://netronaut.de).
 
-| Skill                                                        | What it does                                                                                                                                                                                                                                           |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`github-project-flow`](skills/github-project-flow/SKILL.md) | Runs project work through GitHub epics, stories as sub-issues and a project board: drafting issues, agreeing on the text, board status, starting an epic or a story, review teams, PRs.                                                                |
-| [`code-structure`](skills/code-structure/SKILL.md)           | Decides where a file goes and what it is called in a TypeScript monorepo with Next.js: layers, domain folders, zod schema naming, when an abstraction is allowed, reuse, style. Includes a repeatable audit that lists findings without changing code. |
-| [`sops-handoff`](skills/sops-handoff/SKILL.md)               | Keeps sops- and age-encrypted secrets out of the agent's context. The agent prepares the change and hands the user a template to run.                                                                                                                  |
+| Skill                                                        | What it does                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`github-project-flow`](skills/github-project-flow/SKILL.md) | Runs project work through GitHub epics, stories as sub-issues and a project board: drafting issues, agreeing on the text, board status, starting an epic or a story, review teams, PRs.                                                                                |
+| [`code-structure`](skills/code-structure/SKILL.md)           | Decides where a file goes and what it is called in a TypeScript monorepo with Next.js: layers, domain folders, zod schema naming, when an abstraction is allowed, reuse, style. Includes a repeatable audit that lists findings without changing code.                 |
+| [`sops-handoff`](skills/sops-handoff/SKILL.md)               | Keeps sops- and age-encrypted secrets out of the agent's context. The agent prepares the change and hands the user a template to run.                                                                                                                                  |
+| [`ui-forms`](skills/ui-forms/SKILL.md)                       | Makes forms and input fields behave like native controls: Escape, undo and redo, a save button that is enabled only after a change, suggestions for fields with a known set of values, fields derived from another field. Includes a browser check to run before a PR. |
+| [`shadcn-conventions`](skills/shadcn-conventions/SKILL.md)   | Adds to the official shadcn skill: how to write a component the registry does not have, when to reuse a standard component and when to use `cva`, how to correct a primitive that does not behave like a native control, and how to record changes to shadcn files.    |
 
 All skills are written in English. The issue headings of `github-project-flow` and the hand-off template of `sops-handoff` default to German; a project's `CLAUDE.md` overrides these defaults, but not the rules about what the agent may do with secrets. The paths and tool names in `code-structure` are defaults that a project's `AGENTS.md` or `CLAUDE.md` overrides.
 
@@ -38,6 +40,8 @@ git clone https://github.com/Netronaut/netronaut-skills.git
 ln -s "$PWD/netronaut-skills/skills/github-project-flow" ~/.claude/skills/github-project-flow
 ln -s "$PWD/netronaut-skills/skills/sops-handoff" ~/.claude/skills/sops-handoff
 ln -s "$PWD/netronaut-skills/skills/code-structure" ~/.claude/skills/code-structure
+ln -s "$PWD/netronaut-skills/skills/ui-forms" ~/.claude/skills/ui-forms
+ln -s "$PWD/netronaut-skills/skills/shadcn-conventions" ~/.claude/skills/shadcn-conventions
 ```
 
 Do not combine this with the plugin install, or each skill is loaded twice.
