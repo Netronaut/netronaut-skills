@@ -9,7 +9,7 @@ description: Use in a shadcn/ui project when the registry has no component for w
 
 This skill adds to the official `shadcn` skill. That one covers the CLI, the registry and how to compose the components that exist. This one covers what it leaves open: the component shadcn does not ship, and the primitive that does not behave like a native control.
 
-The behaviour a form field must have is defined in `ui-forms`. A project `AGENTS.md` or `CLAUDE.md` overrides this skill.
+A project `AGENTS.md` or `CLAUDE.md` overrides this skill.
 
 ## When shadcn has no component
 
@@ -29,11 +29,12 @@ The behaviour a form field must have is defined in `ui-forms`. A project `AGENTS
 
 ## Behaviour of a primitive
 
-- Run the browser check from `ui-forms` on every primitive used for the first time.
+- A field built on a primitive behaves like a native control: Escape never clears it, undo and redo work, and its form notices every change.
+- Check that in a real browser for every primitive used for the first time: type and press Escape three times, accept an item and undo, change the value and watch the form.
 - A deviation is corrected in the wrapper in the UI package, so every use inherits it.
 - Base UI's autocomplete clears the input on Escape while the popup is closed. The wrapper cancels the change whose reason is `escape-key` with `details.cancel()`.
 - Base UI's select raises no `input` event on its form. A form that tracks changes does not see a selection until the wrapper dispatches one from the trigger.
-- Accepting an item sets the input value from state and clears the undo history. Intercept the change whose reason is `item-press` and insert the text as `ui-forms` describes.
+- Accepting an item sets the input value from state and clears the undo history. Intercept the change whose reason is `item-press`, select the range and insert the text with `document.execCommand("insertText", false, text)`.
 
 ## Changes to shadcn files
 
