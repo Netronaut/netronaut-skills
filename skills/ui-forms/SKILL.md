@@ -9,7 +9,7 @@ description: Use when building or changing a form, a text input, an autocomplete
 
 A form field behaves like the platform's native control. The user's keyboard habits keep working, the form shows whether there is something to save, and nobody has to guess what a valid value looks like.
 
-These rules hold for any component library. Rules that depend on one library live in that library's skill, such as `shadcn-conventions`. A project `AGENTS.md` or `CLAUDE.md` overrides this skill.
+These rules hold for any component library. Rules that depend on one library do not belong here. A project `AGENTS.md` or `CLAUDE.md` overrides this skill.
 
 ## Keyboard
 
