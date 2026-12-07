@@ -43,7 +43,7 @@ Imports point one way only.
 | Page, layout, route handler                    | `app/**/page.tsx`, `layout.tsx`, `route.ts`                    | thin: access check, one call, render  |
 | Server action                                  | `lib/<domain>/actions.ts`                                      | `"use server"`                        |
 | Read used by several pages, or combining calls | `lib/<domain>/queries.ts`                                      | `server-only`                         |
-| Use case with several steps                    | `lib/<domain>/<verb>-<noun>.ts`                                | `server-only`, dependencies passed in |
+| Use case with several steps                    | `lib/<domain>/<verb>-<noun>.ts`                                | no marker, dependencies passed in     |
 | Form values and their parsing                  | `lib/<domain>/fields.ts`                                       |                                       |
 | Provider: client for an external system        | `lib/<domain>/<capability>.ts`, such as `mail.ts`              | `server-only`                         |
 | Schema that belongs to one provider            | next to it, `<name>-schema.ts`, such as `mail-schema.ts`       |                                       |
@@ -110,7 +110,7 @@ export const ProfileSchema = ProfileInputSchema.extend({
 
 ## Repositories and use cases
 
-A repository is a class with one method per query. A use case receives its repositories and providers as a parameter, typed by the concrete class, and returns the function that does the work. Server actions, route handlers and pages do the wiring.
+A repository is a class with one method per query. A use case receives its repositories and providers as a parameter, typed by the concrete class, and returns the function that does the work. Server actions, `queries.ts`, route handlers and pages do the wiring.
 
 ```ts
 // packages/db/src/repositories/run-repository.ts
@@ -132,6 +132,8 @@ await requestRun({ runRepo: new RunRepository() })(step);
 - The class is the type. No interface stands beside a repository or provider that has one implementation.
 - With the second real implementation, the type becomes an interface in the domain package and the use cases stay unchanged. Test doubles do not count as an implementation.
 - Only use cases take dependencies as a parameter. Actions, pages and components import what they call.
+- A use case carries no `server-only` marker and imports nothing from the framework. The marker belongs to the file that creates the dependencies: `queries.ts` carries `server-only`, `actions.ts` carries `"use server"`.
+- `server-only` marks the lowest file that needs it: one that reads secrets, creates a repository or holds data that must stay out of the browser. A file that only imports a marked file carries none.
 - A use case holds a rule or several steps. One that only forwards to a repository method is deleted, and the caller uses the repository.
 
 ## Abstractions
