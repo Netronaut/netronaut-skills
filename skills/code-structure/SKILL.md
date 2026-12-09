@@ -38,30 +38,31 @@ Imports point one way only.
 
 `<domain>` is a singular noun from the project's list of domains, such as `run` or `source`. A new domain is added to that list in the same change.
 
-| Role                                           | Path                                                           | Marker                                |
-| ---------------------------------------------- | -------------------------------------------------------------- | ------------------------------------- |
-| Page, layout, route handler                    | `app/**/page.tsx`, `layout.tsx`, `route.ts`                    | thin: access check, one call, render  |
-| Server action                                  | `lib/<domain>/actions.ts`                                      | `"use server"`                        |
-| Read used by several pages, or combining calls | `lib/<domain>/queries.ts`                                      | `server-only`                         |
-| Use case with several steps                    | `lib/<domain>/<verb>-<noun>.ts`                                | no marker, dependencies passed in     |
-| Form values and their parsing                  | `lib/<domain>/fields.ts`                                       |                                       |
-| Provider: client for an external system        | `lib/<domain>/<capability>.ts`, such as `mail.ts`              | `server-only`                         |
-| Schema that belongs to one provider            | next to it, `<name>-schema.ts`, such as `mail-schema.ts`       |                                       |
-| Schema of a payload one route sends            | `lib/<domain>/<payload>-schema.ts`                             | safe in the browser                   |
-| Environment values read by several files       | `lib/<domain>/config.ts`                                       | `server-only`                         |
-| Formatting and view models                     | `lib/<domain>/format.ts`, `view.ts`                            | safe in the browser                   |
-| Component                                      | `components/<domain>/<thing>.tsx`                              | `"use client"` only when needed       |
-| Hook                                           | `hooks/use-<thing>.ts`                                         | `"use client"`                        |
-| Domain model                                   | `packages/core/src/specs/<name>-schema.ts`                     | zod and types only                    |
-| Domain logic                                   | `packages/core/src/<topic>.ts`, such as `run-status.ts`        | pure functions                        |
-| Repository                                     | `packages/db/src/repositories/<name>-repository.ts`            | one class per entity                  |
-| Test                                           | next to the module, `<module>.test.ts` or the project's suffix |                                       |
+| Role                                     | Path                                                           | Marker                                        |
+| ---------------------------------------- | -------------------------------------------------------------- | --------------------------------------------- |
+| Page, layout, route handler              | `app/**/page.tsx`, `layout.tsx`, `route.ts`                    | thin: access check, calls into `lib/`, render |
+| Server action                            | `lib/<domain>/actions.ts`                                      | `"use server"`                                |
+| Read from a repository                   | `lib/<domain>/queries.ts`                                      | `server-only`                                 |
+| Use case with several steps              | `lib/<domain>/<verb>-<noun>.ts`                                | no marker, dependencies passed in             |
+| Form values and their parsing            | `lib/<domain>/fields.ts`                                       |                                               |
+| Provider: client for an external system  | `lib/<domain>/<capability>.ts`, such as `mail.ts`              | `server-only`                                 |
+| Schema that belongs to one provider      | next to it, `<name>-schema.ts`, such as `mail-schema.ts`       |                                               |
+| Schema of a payload one route sends      | `lib/<domain>/<payload>-schema.ts`                             | safe in the browser                           |
+| Environment values read by several files | `lib/<domain>/config.ts`                                       | `server-only`                                 |
+| Formatting and view models               | `lib/<domain>/format.ts`, `view.ts`                            | safe in the browser                           |
+| Component                                | `components/<domain>/<thing>.tsx`                              | `"use client"` only when needed               |
+| Hook                                     | `hooks/use-<thing>.ts`                                         | `"use client"`                                |
+| Domain model                             | `packages/core/src/specs/<name>-schema.ts`                     | zod and types only                            |
+| Domain logic                             | `packages/core/src/<topic>.ts`, such as `run-status.ts`        | pure functions                                |
+| Repository                               | `packages/db/src/repositories/<name>-repository.ts`            | one class per entity                          |
+| Test                                     | next to the module, `<module>.test.ts` or the project's suffix |                                               |
 
 - A domain folder holds only that domain. Code used by several domains stays flat one level up, in a file named after its content: `lib/date-format.ts`, `components/button-link.tsx`.
 - Inside `components/<domain>/` the file drops the domain and the export keeps it: `components/run/sheet.tsx` exports `RunSheet`.
-- A page calls a repository method directly, including a single check such as `?? notFound()`. The read moves to `queries.ts` with its second caller.
+- No file under `app/`, `components/` or `hooks/` creates or calls a repository. Every read goes through `lib/<domain>/queries.ts`, every write through `lib/<domain>/actions.ts`. This holds for a single call as well.
+- A check such as `?? notFound()` stays in the page. It is not part of the read.
 - A use case lives in the app that needs it. When a second app needs it, it moves to a package above the repository package.
-- Logic that a page or route would hold beyond access check, one call and render belongs in `lib/<domain>/`.
+- Logic that a page or route would hold beyond access check, calls into `lib/` and render belongs in `lib/<domain>/`.
 - A file that reads environment values for itself alone reads them inline.
 - Where an old file already holds a role at a non-conforming path, add to it and report it. One role is never split across an old and a new file.
 - `specs/` and `repositories/` each have an `index.ts` that forwards their files. The package root forwards those folders.
@@ -110,7 +111,7 @@ export const ProfileSchema = ProfileInputSchema.extend({
 
 ## Repositories and use cases
 
-A repository is a class with one method per query. A use case receives its repositories and providers as a parameter, typed by the concrete class, and returns the function that does the work. Server actions, `queries.ts`, route handlers and pages do the wiring.
+A repository is a class with one method per query. A use case receives its repositories and providers as a parameter, typed by the concrete class, and returns the function that does the work. Server actions and `queries.ts` do the wiring.
 
 ```ts
 // packages/db/src/repositories/run-repository.ts
@@ -214,15 +215,16 @@ The audit produces a list of findings. It changes no code.
 
 ## Red flags
 
-| Thought                                                 | Reality                                                                |
-| ------------------------------------------------------- | ---------------------------------------------------------------------- |
-| "The neighbouring file does it this way"                | Old files are not precedent. Follow the table, report the neighbour.   |
-| "We will switch providers later, so I add an interface" | One implementation, one file. The interface comes with the second one. |
-| "The use case can import the repository itself"         | Pass it in. The signature lists what the use case touches.             |
-| "Every repository call should go through a use case"    | A use case that only forwards is deleted.                              |
-| "It's a small helper, `utils.ts` is fine"               | Name the file after what the helper does.                              |
-| "This wrapper makes the call site read nicer"           | One caller and no logic of its own: inline it.                         |
-| "I'll add the option now, we will need it"              | Build it when the second case exists.                                  |
-| "The types are almost the same, I'll write a new one"   | Derive it from the schema type.                                        |
-| "I'm already in here, I'll fix the structure too"       | An audit lists findings. Refactorings are their own PRs.               |
-| "The file fits two domains"                             | Then it is generic and stays flat, or it is two files.                 |
+| Thought                                                 | Reality                                                                  |
+| ------------------------------------------------------- | ------------------------------------------------------------------------ |
+| "The neighbouring file does it this way"                | Old files are not precedent. Follow the table, report the neighbour.     |
+| "We will switch providers later, so I add an interface" | One implementation, one file. The interface comes with the second one.   |
+| "The use case can import the repository itself"         | Pass it in. The signature lists what the use case touches.               |
+| "Every repository call should go through a use case"    | A use case that only forwards is deleted.                                |
+| "It's a small helper, `utils.ts` is fine"               | Name the file after what the helper does.                                |
+| "This wrapper makes the call site read nicer"           | One caller and no logic of its own: inline it.                           |
+| "I'll add the option now, we will need it"              | Build it when the second case exists.                                    |
+| "The types are almost the same, I'll write a new one"   | Derive it from the schema type.                                          |
+| "I'm already in here, I'll fix the structure too"       | An audit lists findings. Refactorings are their own PRs.                 |
+| "It is one call, I'll put it in the page"               | The page imports from `queries.ts`. A repository in `app/` is a finding. |
+| "The file fits two domains"                             | Then it is generic and stays flat, or it is two files.                   |
