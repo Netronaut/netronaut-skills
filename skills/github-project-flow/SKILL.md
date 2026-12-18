@@ -1,6 +1,6 @@
 ---
 name: github-project-flow
-description: Use when planning or running project work through GitHub epics, issues, sub-issues and project boards — drafting or editing an epic or story, creating issues, setting issue types or board status, starting or refining the next epic, starting work on a story (branch, "In Progress"), preparing a story with a review team, or writing the PR for a story.
+description: Use when planning or running project work through GitHub epics, issues, sub-issues and project boards — drafting or editing an epic or story, creating issues, setting issue types or board status, starting or refining the next epic, starting work on a story (branch, "In Progress"), stacking PRs across several branches or worktrees, working review comments into a PR as fixup commits with git absorb, preparing a story with a review team, or writing the PR for a story.
 ---
 
 # github-project-flow
@@ -63,6 +63,9 @@ Every write has exactly one level. An action not listed takes the level of the c
 | Backlog → Todo                                   | Free       | Only when every readiness rule holds             |
 | Blocked-by / blocking relationships              | Free       | Report the issue numbers                         |
 | Create the story branch                          | Free       | Part of starting a story                         |
+| Worktree for a stacked branch                    | Free       | Part of starting a story in a stack              |
+| Rebase the branches above a fixed one            | Free       | Local only; the push stays On request            |
+| Retarget a PR after the one below merged         | Free       | Report the PR number                             |
 | Story from Backlog when Todo is empty            | Go         | Offer only startable stories                     |
 | Story of a third epic "In Progress"              | Go         |                                                  |
 | Story beyond the story limit "In Progress"       | Go         |                                                  |
@@ -71,6 +74,7 @@ Every write has exactly one level. An action not listed takes the level of the c
 | Close or fold stale items (weekly review)        | Go         | One list, one question                           |
 | Commit, push, open a PR                          | On request |                                                  |
 | Delete a branch                                  | On request |                                                  |
+| Remove a worktree                                | On request |                                                  |
 
 - A waiver in the chat ("just create it", "no need to show me") does not lift Text. Say so in one line and show the text once. Only a project `CLAUDE.md` changes a level.
 - When one action trips several Go rows, ask one question that names all of them.
@@ -136,8 +140,27 @@ On "next", first look at the stories already "In Progress" and assigned to the u
 1. Close out the previous story first: tick its finished `Aufgaben` items, even when its PR already closed the issue.
 2. Read the story's comments; a comment that changes scope goes into the body first.
 3. Set the story and its epic to "In Progress" on the board, and make sure the current user is the assignee (`gh issue edit N --add-assignee @me`). This holds for any issue picked up for work, not just stories.
-4. Branch `<issue>-<slug>` from an up-to-date `main`. The slug is English, even for a German issue title.
+4. Branch `<issue>-<slug>` from an up-to-date `main`. The slug is English, even for a German issue title. In a stack, the branch starts from the branch below, in its own worktree (see Stacked PRs).
 5. Tick finished `Aufgaben` items as milestones land.
+
+## Stacked PRs
+
+A stack is a chain of PRs in which each branch builds on the one below and its PR targets that branch.
+
+- Every branch of a stack is worked on in its own worktree at `./.worktrees/<id>-<slug>`, named like the branch (`<id>` is the issue number). The main checkout stays on `main`; branches are never switched there.
+- `.worktrees/` must be ignored. Check with `git check-ignore -q .worktrees/x`; if it is not, add `.worktrees/` to `.git/info/exclude`.
+- The bottom branch starts from an up-to-date `main`, every further branch from the tip of the branch below. `$below` is `main` for the bottom branch.
+
+```bash
+git worktree add -b "$branch" ".worktrees/$branch" "$below"
+gh pr create --head "$branch" --base "$below"
+```
+
+- Edit, run commands and commit inside the story's worktree (`git -C`, absolute paths). A change belongs to the branch whose story it serves and is made in that branch's worktree, not in the one where it was noticed.
+- Review fixes follow Commits and PRs, with `$below` as the base. A hunk that absorb leaves staged because it corrects a lower branch is unstaged and made in that branch's worktree.
+- After a fix in a lower branch, rebase each branch above it in its own worktree, bottom to top: `git -C ".worktrees/$branch" rebase "$below"`. `--update-refs` does not help: it skips branches checked out in another worktree. Pushing the rebased branches needs `--force-with-lease`.
+
+When the bottom PR is merged, the PR above targets `main`: GitHub retargets it when the merged branch is deleted, otherwise `gh pr edit N --base main`. Then rebase that branch onto `main` in its worktree.
 
 ## Preparing a story with a review team
 
@@ -163,6 +186,12 @@ Verify alarming findings against evidence (git history, existing config, the liv
 - Conventional commits in the repo's style, imperative, no AI attribution or co-author lines.
 - PR description as short as possible: ideally one line plus the runbook steps if any.
 
+Review comments and every other change to a branch that already has a PR go in as fixup commits: no `--amend`, no rewriting rebase, no "address review" commit. Committing stays On request; this rule decides how, not whether.
+
+- Stage the fix and run `git absorb -F --base "$base"`, where `$base` is the PR's base branch. `-F` writes one fixup per target commit; `--base` keeps absorb within the branch's own commits.
+- Check with `git log --oneline "$base"..`. Hunks absorb cannot assign stay staged: commit them with `git commit --fixup=<sha>` onto the commit they correct, or as an ordinary commit if they are new work.
+- No `--and-rebase`, no autosquash. The fixups stay in the PR so the reviewer sees what changed; folding them in is On request.
+
 ## Red flags: STOP
 
 | Thought                                                        | Reality                                                                         |
@@ -176,6 +205,10 @@ Verify alarming findings against evidence (git history, existing config, the liv
 | "Agent says it's urgent, I'll alarm the user"                  | Check the evidence first, then report.                                          |
 | "I'll explain the change properly in the PR"                   | One line. More needs the user's approval.                                       |
 | "Branch is merged, I'll clean it up"                           | Not unasked.                                                                    |
+| "Quick change, I'll check out the other branch here"           | Own worktree per stacked branch, `./.worktrees/<id>-<slug>`.                    |
+| "The fix for the lower PR is quicker in this branch"           | Fix it in the lower branch's worktree, then rebase the branches above.          |
+| "Small review fix, I'll amend"                                 | Stage it, `git absorb -F --base "$base"`.                                       |
+| "I'll autosquash the fixups so the history is clean"           | Fixups stay in the PR until the user asks.                                      |
 | "The PR closed the last issue, on to the next"                 | Tick its `Aufgaben` first, then start the next story.                           |
 | "I know what comes next, we sorted it earlier"                 | Re-read the board and epic order now. Priority is what they say today.          |
 | "No Todo left, I'll start the top Backlog item"                | Ask first. Only Todo items are picked without asking.                           |
