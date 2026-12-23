@@ -145,6 +145,7 @@ await requestRun({ runRepo: new RunRepository() })(step);
 - A function that only renames or forwards a call, and has one caller, is inlined. The test: if deleting it removes code instead of moving it to the caller, it was a pass-through.
 - No parameter, config field, type or export for a case that does not exist yet.
 - Use what the library ships (error codes, constants, types) before writing your own.
+- Own code for a standard format, and every new dependency, goes through the skill `dependency-check` first.
 
 ## Reuse
 
