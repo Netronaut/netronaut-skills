@@ -9,7 +9,7 @@
     {
       "name": "netronaut-skills",
       "source": "./",
-      "description": "GitHub project flow, sops secret hand-off, code structure, form behaviour and shadcn conventions."
+      "description": "GitHub project flow, sops secret hand-off, code structure, form behaviour, shadcn conventions and dependency checks."
     }
   ]
 }
